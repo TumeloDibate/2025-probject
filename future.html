@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GlobalCorp — Employee Portal (Holographic)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#071018;
+      --card:rgba(255,255,255,0.04);
+      --accent:#00f0ff;
+      --muted:rgba(255,255,255,0.65);
+    }
+    *{box-sizing:border-box}
+    body,html{height:100%;margin:0;font-family:Inter,Segoe UI,system-ui,Arial,sans-serif;background:var(--bg);color:#eaf6ff}
+    header{position:fixed;left:0;right:0;top:0;height:64px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.35));backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:space-between;padding:0 18px;z-index:60}
+    header .brand{display:flex;gap:12px;align-items:center;font-weight:700}
+    header .logo{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#00f0ff,#7b4cff);display:flex;align-items:center;justify-content:center;color:#001}
+    main{padding-top:80px;padding-bottom:80px;min-height:calc(100vh - 144px)}
+    nav{position:fixed;left:18px;top:78px;z-index:70}
+    .hamburger{width:52px;height:52px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02));display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.6);backdrop-filter:blur(6px)}
+    .hamburger .lines{width:22px;display:flex;flex-direction:column;gap:4px}
+    .hamburger .lines span{display:block;height:3px;background:#dff;border-radius:3px;transition:all .35s cubic-bezier(.2,.9,.2,1)}
+    .hamburger.open .lines span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+    .hamburger.open .lines span:nth-child(2){opacity:0}
+    .hamburger.open .lines span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+    /* Floating hologram menu popup */
+    .menu-panel{position:fixed;left:80px;top:78px;z-index:80;width:260px;padding:12px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(0,0,0,0.25));backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,240,255,0.06);transform-origin:left top;transform:scale(.86) translateY(-6px);opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,.9,.2,1)}
+    .menu-panel.active{opacity:1;transform:scale(1) translateY(0);pointer-events:auto}
+    .menu-panel h4{margin:6px 0 10px;font-size:14px;color:var(--accent)}
+    .menu-list{display:flex;flex-direction:column;gap:6px}
+    .menu-list a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:600}
+    .menu-list a:hover{color:#fff;background:linear-gradient(90deg,rgba(0,240,255,0.06),rgba(0,0,0,0.18))}
+    .menu-list a.disabled{opacity:0.45;pointer-events:auto;cursor:pointer}
+    .menu-list a .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(90deg,var(--accent),#7b4cff);box-shadow:0 4px 14px rgba(0,240,255,0.14)}
+
+    /* Split screen layout for login/register */
+    .split{display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:stretch;min-height:calc(100vh - 144px);padding:24px}
+    .left-panel{border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:18px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(2,6,23,0.6);overflow:hidden;position:relative}
+    .hero{display:flex;gap:18px;align-items:center}
+    .hero h1{margin:0;font-size:34px;line-height:1.05}
+    .hero p{margin:0;color:var(--muted)}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.2));padding:16px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6);backdrop-filter: blur(6px)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{padding:10px 14px;border-radius:8px;border:none;background:linear-gradient(90deg,var(--accent),#7b4cff);color:#001;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04)}
+    .form-card{border-radius:12px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.02),0 8px 30px rgba(0,0,0,0.6)}
+    .form-card h3{margin:0 0 10px}
+    .input{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;margin:8px 0}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* Section backgrounds (placeholders) */
+    /* IMPORTANT: Replace the commented placeholders below with your 3D JPG/PNG images.
+       Example: .bg-dashboard { background-image: url('assets/dashboard-3d.jpg'); }
+       For now they use subtle gradients so layout is visible.
+    */
+    .bg-dashboard{ background: linear-gradient(180deg,#04111a,#00121a); border-radius:12px }
+    .bg-calendar{ background: linear-gradient(180deg,#06121a,#0b1320); border-radius:12px }
+    .bg-chat{ background: linear-gradient(180deg,#12081b,#140b1f); border-radius:12px }
+    .bg-analytics{ background: linear-gradient(180deg,#02101a,#081426); border-radius:12px }
+
+    /* If you attach images later, replace these classes with:
+      .bg-dashboard { background-image: url('path/to/your-dashboard.jpg'); background-size:cover; background-position:center; }
+      .bg-calendar  { background-image: url('path/to/your-calendar.jpg');  ... }
+      .bg-chat      { ... }
+      .bg-analytics { ... } 
+    */
+
+    .section-overlay{background:linear-gradient(180deg, rgba(4,8,16,0.6), rgba(4,8,16,0.75));padding:18px;border-radius:12px}
+    footer{position:fixed;left:0;right:0;bottom:0;height:64px;background:linear-gradient(0deg, rgba(0,0,0,0.45), rgba(255,255,255,0.02));display:flex;align-items:center;justify-content:space-between;padding:0 18px;z-index:60}
+    @media (max-width:980px){ .split{grid-template-columns:1fr;} .menu-panel{left:12px;width:88%;} .hamburger{left:12px} }
+
+    .muted{color:var(--muted)}
+    .hidden{display:none}
+    .access-overlay{position:fixed;inset:0;background:rgba(1,6,12,0.6);display:flex;align-items:center;justify-content:center;z-index:120;opacity:0;pointer-events:none;transition:opacity .25s}
+    .access-overlay.active{opacity:1;pointer-events:auto}
+    .access-card{padding:22px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.5));backdrop-filter:blur(12px);box-shadow:0 20px 60px rgba(0,0,0,0.6);text-align:center}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="logo">G</div><div style="display:flex;flex-direction:column">
+      <div style="font-size:14px;opacity:0.95" id="brandName">GlobalCorp</div>
+      <div style="font-size:10px;color:var(--muted)">Employee Portal</div>
+    </div></div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div id="datetime" class="small muted"></div>
+      <button class="btn ghost" id="darkToggle">Dark</button>
+    </div>
+  </header>
+
+  <nav>
+    <div class="hamburger" id="hamburger" aria-label="Open menu" title="Menu">
+      <div class="lines"><span></span><span></span><span></span></div>
+    </div>
+    <div class="menu-panel" id="menuPanel" role="dialog" aria-hidden="true">
+      <h4>Navigation</h4>
+      <div class="menu-list">
+        <a href="#home" data-target="home"><span class="dot"></span> Home</a>
+        <a class="disabled" data-target="dashboard"><span class="dot"></span> Dashboard</a>
+        <a class="disabled" data-target="calendar"><span class="dot"></span> Calendar</a>
+        <a class="disabled" data-target="chat"><span class="dot"></span> Chat</a>
+        <a class="disabled" data-target="analytics"><span class="dot"></span> Analytics</a>
+        <a href="#logout" id="logoutLink">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="app">
+    <!-- Split layout: left - hero / demos ; right - login/register forms -->
+    <div class="split" id="home">
+      <div class="left-panel">
+        <div class="hero">
+          <div style="width:96px;height:96px;border-radius:14px;background:linear-gradient(135deg,#00f0ff22,#7b4cff22);display:flex;align-items:center;justify-content:center;">
+            <!-- Brand SVG / Icon -->
+            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.2"><path d="M3 7v10a2 2 0 0 0 2 2h3"/><path d="M21 7v10a2 2 0 0 1-2 2h-3"/><path d="M12 3v18"/></svg>
+          </div>
+          <div>
+            <h1>Welcome to GlobalCorp</h1>
+            <p class="small muted">Secure internal portal — demo mode. Please register or login to access full features.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:6px">
+          <h3>Quick Demos</h3>
+          <div class="controls">
+            <button class="btn" data-demo="dashboard" onclick="openDemo('dashboard')">Open Dashboard Demo</button>
+            <button class="btn" data-demo="analytics" onclick="openDemo('analytics')">Open Analytics Demo</button>
+            <button class="btn ghost" data-demo="calendar" onclick="openDemo('calendar')">Open Calendar Demo</button>
+            <button class="btn ghost" data-demo="chat" onclick="openDemo('chat')">Open Chat Demo</button>
+          </div>
+          <p class="small muted" style="margin-top:12px">These demo actions show the panels but writing/saving is restricted until you register or login.</p>
+        </div>
+
+        <section class="bg-dashboard card" style="margin-top:14px">
+          <div class="section-overlay">
+            <h3>Dashboard Snapshot</h3>
+            <p class="small muted">Realtime-like demo metrics, visualized as holographic charts.</p>
+            <div style="margin-top:12px"><canvas id="miniChart" width="600" height="200"></canvas></div>
+          </div>
+        </section>
+
+        <section class="bg-analytics card">
+          <div class="section-overlay">
+            <h3>Analytics Preview</h3>
+            <p class="small muted">Holographic data grid preview — interactive in demo mode.</p>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <div class="card" style="flex:1;padding:12px"><strong>Active</strong><div class="muted">12 users</div></div>
+              <div class="card" style="flex:1;padding:12px"><strong>Throughput</strong><div class="muted">1.2k req/s</div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="form-card" style="height:100%">
+        <h3 style="margin-top:0">Account</h3>
+        <div id="authTabs" style="display:flex;gap:8px;margin-bottom:12px">
+          <button class="btn" id="tabLogin">Login</button>
+          <button class="btn ghost" id="tabRegister">Register</button>
+        </div>
+
+        <div id="loginForm">
+          <label class="small">Email</label>
+          <input class="input" id="loginEmail" type="email" placeholder="you@company.com">
+          <label class="small">Password</label>
+          <input class="input" id="loginPassword" type="password" placeholder="••••••••">
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn" onclick="login()">Login</button>
+            <button class="btn ghost" onclick="fillTestCreds()">Demo Creds</button>
+          </div>
+          <p class="small muted" style="margin-top:8px">Need to register? Click Register tab.</p>
+        </div>
+
+        <div id="registerForm" class="hidden">
+          <label class="small">Full name</label>
+          <input class="input" id="regName" type="text" placeholder="Your name">
+          <label class="small">Email</label>
+          <input class="input" id="regEmail" type="email" placeholder="you@company.com">
+          <label class="small">Password</label>
+          <input class="input" id="regPassword" type="password" placeholder="choose a secure password">
+          <label class="small">Department</label>
+          <input class="input" id="regDept" type="text" placeholder="Product, Dev, HR">
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn" onclick="register()">Register</button>
+            <button class="btn ghost" onclick="clearRegister()">Clear</button>
+          </div>
+        </div>
+
+        <div style="margin-top:18px" class="small muted">
+          <div>Registered workers: <strong id="workerCount">0</strong></div>
+          <div style="margin-top:8px">Language: <select id="language" onchange="changeLanguage()"><option value="en">English</option><option value="es">Español</option></select></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Hidden content sections (accessible only when logged in) -->
+    <div id="pages" style="padding:24px;display:none">
+      <div id="dashboard" class="hidden">
+        <section class="bg-dashboard card">
+          <div class="section-overlay">
+            <h2>Dashboard (Full)</h2>
+            <p class="small muted">Interactive dashboard available after login.</p>
+            <canvas id="chart1" width="800" height="300" style="margin-top:12px"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <div id="calendar" class="hidden">
+        <section class="bg-calendar card">
+          <div class="section-overlay">
+            <h2>Calendar</h2>
+            <p class="small muted">Add events — demo saves to localStorage when authenticated.</p>
+            <div style="display:flex;gap:8px;margin-top:12px"><input class="input" id="eventDate" type="date"><input class="input" id="eventDesc" placeholder="Event description"><button class="btn" onclick="addEvent(true)">Add Event</button></div>
+            <ul id="eventList" style="margin-top:12px"></ul>
+          </div>
+        </section>
+      </div>
+
+      <div id="chat" class="hidden">
+        <section class="bg-chat card">
+          <div class="section-overlay">
+            <h2>Chat</h2>
+            <div style="display:flex;gap:8px;margin-top:10px"><textarea id="chatInput" class="input" placeholder="Type a message"></textarea><button class="btn" onclick="sendMessage(true)">Send</button></div>
+            <ul id="chatMessages" style="margin-top:10px"></ul>
+          </div>
+        </section>
+      </div>
+
+      <div id="analytics" class="hidden">
+        <section class="bg-analytics card">
+          <div class="section-overlay">
+            <h2>Analytics</h2>
+            <p class="small muted">Detailed analytics — demo charts.</p>
+            <canvas id="chart2" width="700" height="250" style="margin-top:12px"></canvas>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="muted">&copy; 2025 GlobalCorp</div>
+    <div style="display:flex;gap:12px;align-items:center"><a class="small muted" href="#">Facebook</a><a class="small muted" href="#">Twitter</a><a class="small muted" href="#">LinkedIn</a></div>
+  </footer>
+
+  <!-- Access overlay shown when clicking disabled tabs -->
+  <div class="access-overlay" id="accessOverlay">
+    <div class="access-card">
+      <h3>Please login or register</h3>
+      <p class="small muted">You must be authenticated to access this section. Registering is quick and stays only in your browser (demo).</p>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:center"><button class="btn" onclick="closeAccess()">Got it</button></div>
+    </div>
+  </div>
+
+  <!-- NOTE: Image placeholders where to attach your 3D images:
+       Replace the CSS .bg-dashboard, .bg-calendar, .bg-chat, .bg-analytics
+       with background-image URLs to your 3D JPG/PNG files.
+       Example (in a CSS file or <style> block):
+       .bg-dashboard { background-image: url('images/dashboard-3d.jpg'); background-size:cover; background-position:center; }
+  -->
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // In-memory references (persistable collections are saved to localStorage)
+    const users = JSON.parse(localStorage.getItem('users')||'[]');
+    let currentUser = JSON.parse(sessionStorage.getItem('currentUser')||'null');
+
+    // UI elements
+    const menuPanel = document.getElementById('menuPanel');
+    const hamburger = document.getElementById('hamburger');
+    const menuLinks = [...document.querySelectorAll('.menu-list a')];
+    const accessOverlay = document.getElementById('accessOverlay');
+
+    // Hamburger animation + toggle menu
+    hamburger.addEventListener('click', ()=>{
+      menuPanel.classList.toggle('active');
+      hamburger.classList.toggle('open');
+      // set aria
+      menuPanel.setAttribute('aria-hidden', menuPanel.classList.contains('active') ? 'false' : 'true');
+    });
+
+    // menu click behaviour (disabled items show access overlay)
+    menuLinks.forEach(a=>{
+      a.addEventListener('click', (e)=>{
+        const target = a.dataset.target;
+        if(a.classList.contains('disabled') && target){
+          e.preventDefault();
+          accessOverlay.classList.add('active');
+          menuPanel.classList.remove('active');
+          return;
+        }
+        if(target){
+          e.preventDefault();
+          showPage(target);
+          menuPanel.classList.remove('active');
+        }
+      });
+    });
+
+    document.getElementById('logoutLink').addEventListener('click',(e)=>{ e.preventDefault(); logout(); });
+
+    function closeAccess(){ accessOverlay.classList.remove('active'); }
+
+    // Auth UI tabs
+    document.getElementById('tabLogin').addEventListener('click', ()=> showAuth('login'));
+    document.getElementById('tabRegister').addEventListener('click', ()=> showAuth('register'));
+    function showAuth(mode){
+      document.getElementById('loginForm').classList.toggle('hidden', mode!=='login');
+      document.getElementById('registerForm').classList.toggle('hidden', mode!=='register');
+    }
+
+    function fillTestCreds(){ document.getElementById('loginEmail').value='demo@corp.test'; document.getElementById('loginPassword').value='password'; }
+
+    // Registration
+    function register(){
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const password = document.getElementById('regPassword').value;
+      const dept = document.getElementById('regDept').value.trim();
+      if(!name || !email || !password){ alert('Please complete name, email and password.'); return; }
+      if(users.find(u=>u.email===email)){ alert('User already exists. Please login.'); return; }
+      users.push({name,email,password,dept,created:new Date().toISOString()});
+      localStorage.setItem('users',JSON.stringify(users));
+      document.getElementById('workerCount').innerText = users.length;
+      // auto-login after register (demo)
+      sessionStorage.setItem('currentUser', JSON.stringify({name,email}));
+      currentUser = {name,email};
+      onAuthChange();
+      alert('Registered and logged in as ' + name);
+    }
+
+    function clearRegister(){ document.getElementById('regName').value=''; document.getElementById('regEmail').value=''; document.getElementById('regPassword').value=''; document.getElementById('regDept').value=''; }
+
+    // Login
+    function login(){
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      // demo shortcut
+      if(email==='demo@corp.test' && password==='password'){
+        currentUser = {name:'Demo User',email};
+        sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+        onAuthChange();
+        return;
+      }
+      const user = users.find(u=>u.email===email && u.password===password);
+      if(user){
+        currentUser = {name:user.name,email:user.email};
+        sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+        onAuthChange();
+      } else {
+        alert('Invalid credentials.');
+      }
+    }
+
+    function logout(){
+      sessionStorage.removeItem('currentUser');
+      currentUser = null;
+      onAuthChange();
+      alert('Logged out');
+      showPage('home');
+    }
+
+    // Page switching & access control
+    function showPage(name){
+      // show home or pages container
+      const home = document.getElementById('home');
+      const pages = document.getElementById('pages');
+      if(name==='home'){
+        home.style.display = 'grid';
+        pages.style.display = 'none';
+        window.scrollTo({top:0,behavior:'smooth'});
+        return;
+      }
+      home.style.display = 'none';
+      pages.style.display = 'block';
+      // hide all subpages and show selected
+      ['dashboard','calendar','chat','analytics'].forEach(id=>{
+        const el = document.getElementById(id);
+        if(el) el.classList.add('hidden');
+      });
+      const target = document.getElementById(name);
+      if(target) target.classList.remove('hidden');
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function updateMenuState(){
+      const enabled = !!currentUser;
+      document.querySelectorAll('.menu-list a').forEach(a=>{
+        const t = a.dataset.target;
+        if(t){
+          if(enabled){ a.classList.remove('disabled'); } else { a.classList.add('disabled'); }
+        }
+      });
+      document.getElementById('workerCount').innerText = users.length;
+      // brand name show user if authed
+      document.getElementById('brandName').textContent = currentUser ? (currentUser.name || 'GlobalCorp') : 'GlobalCorp';
+    }
+
+    function onAuthChange(){
+      currentUser = JSON.parse(sessionStorage.getItem('currentUser')||'null');
+      updateMenuState();
+      if(currentUser){
+        // automatically show dashboard on login
+        showPage('dashboard');
+        renderCharts();
+      } else {
+        showPage('home');
+      }
+    }
+
+    // Demo open (view only if not logged in)
+    function openDemo(page){
+      showPage(page);
+      if(!currentUser){
+        // quick overlay notice
+        accessOverlay.classList.add('active');
+        setTimeout(()=>accessOverlay.classList.remove('active'),2000);
+      } else {
+        // if authed, real functionality available (charts etc)
+        renderCharts();
+      }
+    }
+
+    // Events & chat (persist only if authed)
+    function addEvent(requireAuth){
+      if(requireAuth && !currentUser){ accessOverlay.classList.add('active'); return; }
+      const date = document.getElementById('eventDate').value;
+      const desc = document.getElementById('eventDesc').value.trim();
+      if(!date||!desc){ alert('Please complete both fields'); return; }
+      const ev = {date,desc,by:currentUser?currentUser.email:'guest',id:Date.now()};
+      const events = JSON.parse(localStorage.getItem('events')||'[]');
+      events.push(ev); localStorage.setItem('events',JSON.stringify(events));
+      renderEvents();
+      document.getElementById('eventDate').value=''; document.getElementById('eventDesc').value='';
+    }
+
+    function renderEvents(){
+      const events = JSON.parse(localStorage.getItem('events')||'[]');
+      const ul = document.getElementById('eventList');
+      if(!ul) return;
+      ul.innerHTML='';
+      events.slice().reverse().forEach(ev=>{
+        const li = document.createElement('li');
+        li.textContent = `${ev.date} — ${ev.desc} (${ev.by})`;
+        ul.appendChild(li);
+      });
+    }
+
+    function sendMessage(requireAuth){
+      if(requireAuth && !currentUser){ accessOverlay.classList.add('active'); return; }
+      const txt = document.getElementById('chatInput').value.trim();
+      if(!txt) return;
+      const messages = JSON.parse(localStorage.getItem('messages')||'[]');
+      const msg = {text:txt,by: currentUser?currentUser.email:'guest',ts:Date.now()};
+      messages.push(msg); localStorage.setItem('messages',JSON.stringify(messages));
+      document.getElementById('chatInput').value='';
+      renderMessages();
+    }
+
+    function renderMessages(){
+      const messages = JSON.parse(localStorage.getItem('messages')||'[]');
+      const ul = document.getElementById('chatMessages'); if(!ul) return;
+      ul.innerHTML='';
+      messages.slice().reverse().forEach(m=>{ const li = document.createElement('li'); li.textContent = `${m.by}: ${m.text}`; ul.appendChild(li); });
+    }
+
+    // Charts (demo)
+    function renderCharts(){
+      // small safety: only try if canvas present
+      const ctxMini = document.getElementById('miniChart');
+      if(ctxMini){
+        new Chart(ctxMini, {type:'line',data:{labels:['0','4','8','12','16','20'],datasets:[{label:'Load',data:[20,40,35,60,50,70],fill:true}]},options:{responsive:true,maintainAspectRatio:false,elements:{line:{tension:0.4}}}});
+      }
+      const ctx1 = document.getElementById('chart1');
+      if(ctx1){
+        new Chart(ctx1, {type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri'],datasets:[{label:'Tasks Completed',data:[12,9,14,7,11],backgroundColor:['rgba(0,240,255,0.6)']} ]},options:{responsive:true,maintainAspectRatio:false}});
+      }
+      const ctx2 = document.getElementById('chart2');
+      if(ctx2){
+        new Chart(ctx2, {type:'doughnut',data:{labels:['Admin','Employee','Contract'],datasets:[{data:[3,12,4],backgroundColor:['rgba(0,240,255,0.6)','rgba(123,76,255,0.6)','rgba(0,180,220,0.6)']} ]},options:{responsive:true,maintainAspectRatio:false}});
+      }
+    }
+
+    // Date/time
+    function updateDateTime(){ document.getElementById('datetime').textContent = new Date().toLocaleString(); }
+    setInterval(updateDateTime,1000); updateDateTime();
+
+    function changeLanguage(){ const lang=document.getElementById('language').value; alert('Language: '+(lang==='en'?'English':'Español')); }
+
+    // Dark mode toggle
+    document.getElementById('darkToggle').addEventListener('click', ()=>{
+      document.documentElement.classList.toggle('dark');
+      // simple visual feedback
+      document.getElementById('darkToggle').textContent = document.documentElement.classList.contains('dark') ? 'Light' : 'Dark';
+    });
+
+    // init
+    (function init(){
+      document.getElementById('workerCount').innerText = users.length;
+      renderEvents(); renderMessages(); renderCharts(); updateMenuState();
+      // if session exists, restore
+      if(currentUser) onAuthChange();
+    })();
+  </script>
+</body>
+</html>
